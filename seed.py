@@ -9,7 +9,7 @@ def seed_data():
             return
 
         # Create Admin User
-        admin = User(name='Admin', email='admin', role='admin')
+        admin = User(name='Admin', email='admin@', role='admin')
         admin.set_password('admin123')
         db.session.add(admin)
 
@@ -23,7 +23,7 @@ def seed_data():
         ]
         db.session.add_all(items)
         db.session.commit()
-        print("✅ Seeded successfully! Login: admin / admin123")
+        print("✅ Seeded successfully! Login: admin@ / admin123")
 
 if __name__ == '__main__':
     seed_data()
