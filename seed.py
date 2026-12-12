@@ -23,7 +23,7 @@ def seed_data():
         ]
         db.session.add_all(items)
         db.session.commit()
-        print("✅ Seeded successfully! Login: admin@hotel.com / admin123")
+        print("✅ Seeded successfully! Login: admin / admin123")
 
 if __name__ == '__main__':
     seed_data()
