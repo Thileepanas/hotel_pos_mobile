@@ -1,6 +1,6 @@
 from flask import Flask
 from config import Config
-from models import db, login_manager
+from models import db, login_manager, User, MenuItem
 from flask_wtf.csrf import CSRFProtect
 
 csrf = CSRFProtect()
@@ -45,13 +45,21 @@ def create_app():
     with app.app_context():
         db.create_all()
         
-        from models import User
         if not User.query.first():
-            try:
-                from seed import seed_data
-                seed_data()
-            except Exception as e:
-                print("Seeding error:", e)
+            admin = User(name='Samy', email='samy@hotel.com', role='admin')
+            admin.set_password('samy@123')
+            db.session.add(admin)
+
+            items = [
+                MenuItem(name='Chicken Biryani', category='Main', price=180, shortcut='b'),
+                MenuItem(name='Veg Biryani', category='Main', price=150, shortcut='vb'),
+                MenuItem(name='Masala Dosa', category='Breakfast', price=80, shortcut='md'),
+                MenuItem(name='Filter Coffee', category='Beverage', price=30, shortcut='c'),
+                MenuItem(name='Tea', category='Beverage', price=20, shortcut='t'),
+            ]
+            db.session.add_all(items)
+            db.session.commit()
+            print("✅ Auto-seeded successfully!")
 
     return app
 
