@@ -13,7 +13,6 @@ def create_app():
     login_manager.init_app(app)
     csrf.init_app(app)
 
-    # Blueprints (Routes) Import
     from routes.auth import auth_bp
     from routes.main import main_bp
     from routes.menu import menu_bp
@@ -45,14 +44,15 @@ def create_app():
 
     with app.app_context():
         db.create_all()
+        
         from models import User
         if not User.query.first():
             try:
                 from seed import seed_data
                 seed_data()
-                print("✅ Auto-seeded successfully!")
             except Exception as e:
                 print("Seeding error:", e)
+
     return app
 
 app = create_app()
