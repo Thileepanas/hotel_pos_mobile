@@ -9,7 +9,7 @@ def seed_data():
             return
 
         # Create Admin User
-        admin = User(name='Admin', email='admin@hotel.com', role='admin')
+        admin = User(name='Admin', email='admin', role='admin')
         admin.set_password('admin123')
         db.session.add(admin)
 
