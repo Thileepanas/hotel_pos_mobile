@@ -90,3 +90,91 @@ label { display: block; font-size: 13px; font-weight: 600; color: var(--text-mid
   .pos-layout { grid-template-columns: 1fr; height: auto; }
   .pos-cart { height: 600px; }
 }
+/* ==========================================
+   MOBILE RESPONSIVE DESIGN (Tablet & Phone)
+   ========================================== */
+@media (max-width: 768px) {
+  .navbar {
+    padding: 10px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .nav-links {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 5px;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  .nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pos-layout {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+
+  .pos-menu {
+    order: 1;
+    height: auto;
+    max-height: 450px;
+    padding: 15px;
+    margin-bottom: 15px;
+  }
+
+  .pos-cart {
+    order: 2;
+    height: 450px;
+    padding: 15px;
+  }
+
+  #cart-list {
+    min-height: 80px;
+  }
+
+  .menu-grid {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 8px;
+  }
+
+  .menu-btn {
+    padding: 10px;
+  }
+
+  .menu-btn span {
+    font-size: 13px;
+  }
+
+  .table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .table {
+    min-width: 600px;
+  }
+
+  .auth-card {
+    margin: 20px auto;
+    padding: 25px 20px;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .card {
+    padding: 20px 15px;
+  }
+  
+  .page-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
