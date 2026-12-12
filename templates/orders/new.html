@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head">
+  <h1>➕ {% if edit_id %}Edit Order{% else %}New Order{% endif %}</h1>
+</div>
+
+<div class="pos-layout">
+  <div class="pos-cart">
+    <h3>🛒 Cart</h3>
+    
+    <div id="cart-list">
+      <div id="empty-cart-msg" style="text-align: center; color: #94a3b8; margin-top: 60px;">
+        <span style="font-size: 40px;">🛒</span><br><br>
+        Cart is empty<br>
+        <small>Type code & hit Enter</small>
+      </div>
+    </div>
+    
+    <div class="cart-total">Total: <strong id="cart-total">₹0.00</strong></div>
+    
+    <div class="pos-checkout">
+      <div class="row-inputs" style="grid-template-columns: 1fr;">
+        <div>
+          <label>Table No. (Optional)</label>
+          <input id="table-number" class="input" placeholder="e.g. T1" value="{{ table_no }}">
+        </div>
+      </div>
+      
+      <button class="btn btn-primary full" id="place-order" style="margin-top: 10px;">
+        Bill & Print 🚀
+      </button>
+    </div>
+  </div>
+
+  <div class="pos-menu">
+    {% for cat, items in categories.items() %}
+      <h3>{{ cat }}</h3>
+      <div class="menu-grid">
+        {% for i in items %}
+          <button type="button" class="menu-btn" onclick="addToCart({{ i.id }}, '{{ i.name|e }}', {{ i.price }})">
+            <span>{{ i.name }}</span>
+            <strong>{{ i.price|currency }}</strong>
+          </button>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div id="key-indicator" style="position: fixed; bottom: 20px; right: 20px; background: #333; color: white; padding: 10px 20px; border-radius: 8px; font-size: 20px; font-weight: bold; display: none; z-index: 9999;"></div>
+
+<script>
+const cart = {{ initial_cart | tojson | safe }};
+const editOrderId = "{{ edit_id }}";
+let shortcutBuffer = "";
+let bufferTimer;
+
+const indicator = document.getElementById('key-indicator');
+
+const shortcuts = {
+    {% for cat, items in categories.items() %}
+        {% for i in items %}
+            {% if i.shortcut %}
+                "{{ i.shortcut|lower }}": { id: {{ i.id }}, name: "{{ i.name|e }}", price: {{ i.price }} },
+            {% endif %}
+        {% endfor %}
+    {% endfor %}
+};
+
+console.log("Available Shortcuts:", shortcuts); 
+
+function addToCart(id, name, price) {
+  if (!cart[id]) cart[id] = { id, name, price, qty: 0 };
+  cart[id].qty += 1;
+  renderCart();
+}
+
+function renderCart() {
+  const list = document.getElementById('cart-list');
+  const emptyMsg = document.getElementById('empty-cart-msg');
+  let total = 0;
+  
+  list.innerHTML = '';
+  
+  if (Object.keys(cart).length === 0 || Object.values(cart).every(i => i.qty <= 0)) {
+      if(emptyMsg) list.appendChild(emptyMsg);
+      document.getElementById('cart-total').textContent = '₹0.00';
+      return;
+  }
+
+  Object.values(cart).forEach(it => {
+    if (it.qty <= 0) return;
+    total += it.price * it.qty;
+    
+    const row = document.createElement('div');
+    row.className = 'cart-row';
+    row.innerHTML = `
+      <span>${it.name}</span>
+      <div class="qty-controls">
+        <button type="button" data-id="${it.id}" data-op="minus">−</button>
+        <span>${it.qty}</span>
+        <button type="button" data-id="${it.id}" data-op="plus">+</button>
+      </div>
+      <span>₹${(it.price*it.qty).toFixed(2)}</span>
+    `;
+    list.appendChild(row);
+  });
+  
+  document.getElementById('cart-total').textContent = '₹' + total.toFixed(2);
+}
+
+document.getElementById('cart-list').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const id = btn.dataset.id, op = btn.dataset.op;
+  if (op === 'plus') cart[id].qty += 1;
+  else cart[id].qty -= 1;
+  renderCart();
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+    renderCart();
+});
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        shortcutBuffer = "";
+        indicator.style.display = 'none';
+        return;
+    }
+
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+        return;
+    }
+
+    if (e.key === 'Enter') {
+        if (shortcutBuffer === '') return;
+        const code = shortcutBuffer.toLowerCase();
+        
+        shortcutBuffer = "";
+        indicator.style.display = 'none';
+        
+        if (shortcuts[code]) {
+            const item = shortcuts[code];
+            addToCart(item.id, item.name, item.price);
+        } else {
+            indicator.textContent = '❌ ' + code;
+            indicator.style.background = '#ef4444';
+            indicator.style.display = 'block';
+            setTimeout(() => { indicator.style.display = 'none'; indicator.style.background = '#333'; }, 1000);
+        }
+    } 
+    else if (e.key.length === 1 && /^[a-zA-Z0-9]$/.test(e.key)) {
+        shortcutBuffer += e.key;
+        
+        indicator.textContent = '⌨️ ' + shortcutBuffer;
+        indicator.style.background = '#333';
+        indicator.style.display = 'block';
+        
+        clearTimeout(bufferTimer);
+        bufferTimer = setTimeout(() => { 
+            shortcutBuffer = ""; 
+            indicator.style.display = 'none'; 
+        }, 2000);
+    }
+});
+
+async function submitOrder() {
+  const items = Object.values(cart).filter(i => i.qty > 0);
+  if (!items.length) return alert('Cart is empty!');
+  
+  const btn = document.getElementById('place-order');
+  btn.disabled = true;
+  btn.textContent = 'Processing...';
+
+  const payload = {
+    table_number: document.getElementById('table-number').value,
+    edit_order_id: editOrderId,
+    items: items.map(i => ({ id: i.id, qty: i.qty })),
+  };
+
+  try {
+      const res = await fetch('/orders/new', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.ok) window.location.href = data.redirect;
+      else alert('Error: ' + data.error);
+  } catch(err) {
+      alert('Network error!');
+  } finally {
+      btn.disabled = false;
+      btn.textContent = 'Bill & Print 🚀';
+  }
+}
+
+document.getElementById('place-order').addEventListener('click', submitOrder);
+
+document.addEventListener('keydown', function(e) {
+    if (e.ctrlKey && e.key === 'Enter') {
+        e.preventDefault();
+        submitOrder();
+    }
+});
+</script>
+{% endblock %}

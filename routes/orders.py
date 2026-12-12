@@ -1,0 +1,63 @@
+from flask import Blueprint, render_template, request, jsonify, url_for
+from flask_login import login_required
+from models import db, MenuItem, Order, OrderItem
+
+orders_bp = Blueprint('orders', __name__, url_prefix='/orders')
+
+@orders_bp.route('/new', methods=['GET', 'POST'])
+@login_required
+def new_order():
+    if request.method == 'POST':
+        data = request.get_json()
+        if not data or not data.get('items'):
+            return jsonify({'ok': False, 'error': 'Cart is empty'}), 400
+
+        edit_id = data.get('edit_order_id')
+        if edit_id:
+            old_order = Order.query.get(edit_id)
+            if old_order and not old_order.bill:
+                db.session.delete(old_order)
+                db.session.flush()
+
+        order = Order(table_number=data.get('table_number', ''))
+        db.session.add(order)
+        db.session.flush()
+
+        for item_data in data['items']:
+            menu_item = MenuItem.query.get(item_data['id'])
+            if menu_item:
+                order_item = OrderItem(
+                    order_id=order.id,
+                    menu_item_id=menu_item.id,
+                    quantity=item_data['qty'],
+                    price=menu_item.price
+                )
+                db.session.add(order_item)
+
+        order.order_number = f'ORD-{order.id:04d}'
+        db.session.commit()
+
+        return jsonify({'ok': True, 'redirect': url_for('billing.create_bill', order_id=order.id)})
+
+    items = MenuItem.query.all()
+    categories = {}
+    for item in items:
+        categories.setdefault(item.category, []).append(item)
+
+    edit_id = request.args.get('edit')
+    initial_cart = {}
+    table_no = ''
+    
+    if edit_id:
+        order_to_edit = Order.query.get(edit_id)
+        if order_to_edit and not order_to_edit.bill:
+            table_no = order_to_edit.table_number or ''
+            for item in order_to_edit.items:
+                initial_cart[item.menu_item_id] = {
+                    'id': item.menu_item_id,
+                    'name': item.menu_item.name,
+                    'price': item.price,
+                    'qty': item.quantity
+                }
+
+    return render_template('orders/new.html', categories=categories, initial_cart=initial_cart, table_no=table_no, edit_id=edit_id or '')

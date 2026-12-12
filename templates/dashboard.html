@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head">
+  <h1>📊 Dashboard</h1>
+  <a href="{{ url_for('orders.new_order') }}" class="btn btn-primary">➕ New Billing</a>
+</div>
+
+<div class="stats-grid">
+  <div class="stat">
+    <div class="stat-label">📋 Today's Bills</div>
+    <div class="stat-value">{{ total_orders }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">💰 Today's Sales</div>
+    <div class="stat-value">{{ total_sales|currency }}</div>
+  </div>
+</div>
+
+<h2>🕒 Recent Bills</h2>
+<div class="table-wrapper">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Bill / Order #</th>
+        <th>Table No</th>
+        <th>Time</th>
+        <th>Amount</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for o in recent_orders %}
+      <tr>
+        <td><strong>{{ o.order_number }}</strong></td>
+        <td><span class="badge badge-preparing">{{ o.table_number or '-' }}</span></td>
+        <td>{{ o.created_at.strftime('%H:%M') }}</td>
+        <td><strong>{{ o.total|currency }}</strong></td>
+        <td>
+            {% if o.bill %}
+                <!-- இங்க தான் View=1 னு அட் பண்ணிருக்கேன் -->
+                <a href="{{ url_for('billing.print_bill', bill_id=o.bill.id, view=1) }}" class="btn btn-sm btn-secondary" style="background:#64748b; color:white;">👁️ View</a>
+            {% else %}
+                <a href="{{ url_for('billing.create_bill', order_id=o.id) }}" class="btn btn-sm btn-primary">Bill Now</a>
+            {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:32px">No bills yet today.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

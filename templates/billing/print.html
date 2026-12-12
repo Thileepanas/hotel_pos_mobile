@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>{{ bill.bill_number }}</title>
+<style>
+  body { font-family: 'Courier New', monospace; font-size: 12px; margin: 0; padding: 8px; color: #000; }
+  .receipt { width: 260px; margin: auto; }
+  .center { text-align: center; }
+  hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
+  .row { display: flex; justify-content: space-between; }
+  .total { font-size: 14px; font-weight: bold; }
+  
+  .actions { display: flex; gap: 10px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+  .btn { padding: 10px 16px; cursor: pointer; text-decoration: none; border-radius: 6px; font-family: sans-serif; font-size: 14px; font-weight: bold; text-align: center; border: none; }
+  .btn-print { background: #f1f5f9; color: #333; border: 1px solid #ccc; }
+  .btn-new { background: #6366f1; color: white; }
+  .btn-dash { background: #10b981; color: white; }
+  .btn-cancel { background: #ef4444; color: white; }
+
+  @media print {
+    @page { size: 58mm auto; margin: 2mm; }
+    body { width: 54mm; font-size: 10px; padding: 0; }
+    .receipt { width: 54mm; }
+    .actions { display: none !important; }
+  }
+</style>
+</head>
+<body {% if not request.args.get('view') %}onload="window.print()"{% endif %}>
+<div class="receipt">
+  <div class="center"><strong>{{ HOTEL_NAME }}</strong></div>
+  <div class="center">{{ HOTEL_ADDRESS }}</div>
+  <div class="center">Ph: {{ HOTEL_PHONE }}</div>
+  <div class="center">GSTIN: {{ HOTEL_GSTIN }}</div>
+  <hr>
+  <div class="row"><span>Bill#</span><span>{{ bill.bill_number }}</span></div>
+  <div class="row"><span>Table</span><span>{{ bill.order.table_number or '-' }}</span></div>
+  <div class="row"><span>Date</span><span>{{ bill.created_at.strftime('%d-%m-%Y %H:%M') }}</span></div>
+  <hr>
+  {% for i in bill.order.items %}
+    <div>{{ i.menu_item.name }}</div>
+    <div class="row"><span>{{ i.quantity }} x {{ i.price|currency }}</span><span>{{ i.subtotal|currency }}</span></div>
+  {% endfor %}
+  <hr>
+  <div class="row"><span>Subtotal</span><span>{{ bill.subtotal|currency }}</span></div>
+  <div class="row"><span>Tax</span><span>{{ bill.tax|currency }}</span></div>
+  <div class="row total"><span>TOTAL</span><span>{{ bill.total|currency }}</span></div>
+  <div class="row"><span>Mode</span><span>{{ bill.payment_mode|upper }}</span></div>
+  <hr>
+  <div class="center">Thank you! Visit again 🙏</div>
+</div>
+
+<div class="actions">
+  <button class="btn btn-print" onclick="window.print()">🖨️ Print Again</button>
+  <a href="{{ url_for('orders.new_order') }}" class="btn btn-new" onclick="isNavigating = true;">➕ New Order</a>
+  
+  <form method="POST" action="{{ url_for('billing.cancel_bill', bill_id=bill.id) }}" style="display:inline;" onsubmit="isNavigating = true;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-cancel" onclick="return confirm('Cancel this bill?')">❌ Cancel Bill</button>
+  </form>
+
+  <a href="{{ url_for('main.dashboard') }}" class="btn btn-dash" onclick="isNavigating = true;">🏠 Dashboard</a>
+</div>
+
+<script>
+    let isNavigating = false;
+
+    window.addEventListener('beforeunload', function (e) {
+        if (!isNavigating) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 'p') { e.preventDefault(); window.print(); }
+        if (e.key === 'Escape') { 
+            isNavigating = true;
+            window.location.href = "{{ url_for('main.dashboard') }}"; 
+        }
+    });
+</script>
+</body>
+</html>

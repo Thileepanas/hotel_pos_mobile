@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>{% if item %}Edit Item{% else %}Add New Item{% endif %}</h1>
+<div class="card" style="max-width: 500px;">
+  <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Item Name</label>
+    <input type="text" name="name" class="input" value="{{ item.name if item else '' }}" required>
+    
+    <label>Category</label>
+    <select name="category" class="input">
+      <option value="Main" {% if item and item.category=='Main' %}selected{% endif %}>Main</option>
+      <option value="Breakfast" {% if item and item.category=='Breakfast' %}selected{% endif %}>Breakfast</option>
+      <option value="Beverage" {% if item and item.category=='Beverage' %}selected{% endif %}>Beverage</option>
+      <option value="Snacks" {% if item and item.category=='Snacks' %}selected{% endif %}>Snacks</option>
+    </select>
+
+    <label>Price (₹)</label>
+    <input type="number" name="price" class="input" value="{{ item.price if item else '' }}" required step="0.01">
+
+    <label>Shortcut Code (For Quick Add)</label>
+    <input type="text" name="shortcut" class="input" value="{{ item.shortcut if item else '' }}" placeholder="e.g. b, vb" style="text-transform: lowercase;">
+
+    <button type="submit" class="btn btn-primary" style="margin-top: 15px;">Save Item</button>
+  </form>
+</div>
+{% endblock %}

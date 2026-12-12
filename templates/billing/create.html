@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head">
+  <h1>🧾 Generate Bill</h1>
+</div>
+<div class="card" style="max-width: 500px; margin: 0 auto;">
+  
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+      <h2 style="color: var(--text-dark); margin:0;">Order: {{ order.order_number }}</h2>
+      {% if order.table_number %}
+        <span class="badge badge-served">Table: {{ order.table_number }}</span>
+      {% endif %}
+  </div>
+
+  <div class="table-wrapper" style="box-shadow: none; border: 1px solid #e2e8f0; margin-bottom: 15px;">
+    <table class="table" style="font-size: 13px;">
+      <thead>
+        <tr>
+          <th style="padding: 10px;">Item</th>
+          <th style="padding: 10px; text-align: center;">Qty</th>
+          <th style="padding: 10px; text-align: right;">Price</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in order.items %}
+        <tr>
+          <td style="padding: 10px;">{{ item.menu_item.name }}</td>
+          <td style="padding: 10px; text-align: center;">{{ item.quantity }}</td>
+          <td style="padding: 10px; text-align: right;">{{ item.subtotal|currency }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  
+  <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size: 14px;">
+      <span style="color: var(--text-mid);">Subtotal:</span> <span>{{ subtotal|currency }}</span>
+  </div>
+  <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size: 14px;">
+      <span style="color: var(--text-mid);">Tax ({{ TAX_PERCENT }}%):</span> <span>{{ tax|currency }}</span>
+  </div>
+  <div style="display:flex; justify-content:space-between; font-size:20px; font-weight:bold; color:var(--primary); margin-top:15px; border-top:1px dashed #cbd5e1; padding-top:15px;">
+      <span>Total:</span> <span>{{ total|currency }}</span>
+  </div>
+
+  <form method="POST" style="margin-top: 25px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Payment Mode</label>
+    <select name="payment_mode" class="input">
+      <option value="cash">Cash</option>
+      <option value="card">Card</option>
+      <option value="upi">UPI</option>
+    </select>
+    
+    <div style="display: flex; gap: 10px; margin-top: 20px;">
+        <a href="{{ url_for('orders.new_order', edit=order.id) }}" class="btn full" style="margin-top: 0; background: #64748b; color: white; text-align: center; line-height: 1.5;">✏️ Edit Order</a>
+        <button type="submit" class="btn btn-success full" style="margin-top: 0;">Confirm & Print 🖨️</button>
+    </div>
+  </form>
+</div>
+
+<script>
+    document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === 'Enter') {
+            e.preventDefault();
+            document.querySelector('form').submit();
+        }
+    });
+</script>
+{% endblock %}
