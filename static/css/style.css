@@ -97,7 +97,8 @@ label { display: block; font-size: 13px; font-weight: 600; color: var(--text-mid
   .navbar {
     padding: 10px;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
+    gap: 10px;
   }
   
   .nav-links {
@@ -105,76 +106,55 @@ label { display: block; font-size: 13px; font-weight: 600; color: var(--text-mid
     overflow-x: auto;
     flex-wrap: nowrap;
     padding-bottom: 5px;
-    -webkit-overflow-scrolling: touch;
-  }
-  
-  .nav-links::-webkit-scrollbar {
-    display: none;
+    justify-content: center;
   }
 
   .pos-layout {
     display: flex;
     flex-direction: column;
     height: auto;
+    gap: 15px;
   }
 
   .pos-menu {
     order: 1;
     height: auto;
-    max-height: 450px;
+    max-height: 400px;
     padding: 15px;
-    margin-bottom: 15px;
   }
 
   .pos-cart {
     order: 2;
-    height: 450px;
+    height: 480px; 
     padding: 15px;
+    border-top: 4px solid var(--primary); 
   }
 
   #cart-list {
-    min-height: 80px;
+    min-height: 100px;
   }
 
   .menu-grid {
-    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px;
   }
 
   .menu-btn {
-    padding: 10px;
+    padding: 15px 10px;
+    text-align: center;
   }
 
   .menu-btn span {
-    font-size: 13px;
-  }
-
-  .table-wrapper {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .table {
-    min-width: 600px;
-  }
-
-  .auth-card {
-    margin: 20px auto;
-    padding: 25px 20px;
-  }
-
-  .stats-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
-  .card {
-    padding: 20px 15px;
+    font-size: 15px;
   }
   
-  .page-head {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+  .menu-btn strong {
+    font-size: 16px;
+  }
+
+  #place-order {
+    padding: 18px;
+    font-size: 18px;
+    box-shadow: 0 4px 15px rgba(16,185,129,0.4);
   }
 }

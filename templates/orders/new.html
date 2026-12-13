@@ -5,33 +5,7 @@
 </div>
 
 <div class="pos-layout">
-  <div class="pos-cart">
-    <h3>🛒 Cart</h3>
-    
-    <div id="cart-list">
-      <div id="empty-cart-msg" style="text-align: center; color: #94a3b8; margin-top: 60px;">
-        <span style="font-size: 40px;">🛒</span><br><br>
-        Cart is empty<br>
-        <small>Type code & hit Enter</small>
-      </div>
-    </div>
-    
-    <div class="cart-total">Total: <strong id="cart-total">₹0.00</strong></div>
-    
-    <div class="pos-checkout">
-      <div class="row-inputs" style="grid-template-columns: 1fr;">
-        <div>
-          <label>Table No. (Optional)</label>
-          <input id="table-number" class="input" placeholder="e.g. T1" value="{{ table_no }}">
-        </div>
-      </div>
-      
-      <button class="btn btn-primary full" id="place-order" style="margin-top: 10px;">
-        Bill & Print 🚀
-      </button>
-    </div>
-  </div>
-
+  <!-- மெனு முதல்ல வரும் (Touch பண்ண எளிதா) -->
   <div class="pos-menu">
     {% for cat, items in categories.items() %}
       <h3>{{ cat }}</h3>
@@ -45,34 +19,46 @@
       </div>
     {% endfor %}
   </div>
-</div>
 
-<div id="key-indicator" style="position: fixed; bottom: 20px; right: 20px; background: #333; color: white; padding: 10px 20px; border-radius: 8px; font-size: 20px; font-weight: bold; display: none; z-index: 9999;"></div>
+  <!-- கார்ட் கீழ வரும் -->
+  <div class="pos-cart">
+    <h3>🛒 Cart</h3>
+    
+    <div id="cart-list">
+      <div id="empty-cart-msg" style="text-align: center; color: #94a3b8; margin-top: 20px;">
+        <span style="font-size: 30px;">🛒</span><br>
+        Cart is empty
+      </div>
+    </div>
+    
+    <div class="cart-total">Total: <strong id="cart-total">₹0.00</strong></div>
+    
+    <div class="pos-checkout">
+      <div class="row-inputs" style="grid-template-columns: 1fr;">
+        <div>
+          <label>Table No. (Optional)</label>
+          <input id="table-number" class="input" placeholder="e.g. T1" value="{{ table_no }}">
+        </div>
+      </div>
+      
+      <button class="btn btn-success full" id="place-order" style="margin-top: 10px; font-size: 18px; padding: 15px;">
+        Bill & Print 🚀
+      </button>
+    </div>
+  </div>
+</div>
 
 <script>
 const cart = {{ initial_cart | tojson | safe }};
 const editOrderId = "{{ edit_id }}";
-let shortcutBuffer = "";
-let bufferTimer;
-
-const indicator = document.getElementById('key-indicator');
-
-const shortcuts = {
-    {% for cat, items in categories.items() %}
-        {% for i in items %}
-            {% if i.shortcut %}
-                "{{ i.shortcut|lower }}": { id: {{ i.id }}, name: "{{ i.name|e }}", price: {{ i.price }} },
-            {% endif %}
-        {% endfor %}
-    {% endfor %}
-};
-
-console.log("Available Shortcuts:", shortcuts); 
 
 function addToCart(id, name, price) {
   if (!cart[id]) cart[id] = { id, name, price, qty: 0 };
   cart[id].qty += 1;
   renderCart();
+  
+  // டச் பண்ணும்போது ஒரு சின்ன அலைவு (Vibration)
+  if (navigator.vibrate) navigator.vibrate(50);
 }
 
 function renderCart() {
@@ -122,49 +108,6 @@ window.addEventListener('DOMContentLoaded', () => {
     renderCart();
 });
 
-document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') {
-        shortcutBuffer = "";
-        indicator.style.display = 'none';
-        return;
-    }
-
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
-        return;
-    }
-
-    if (e.key === 'Enter') {
-        if (shortcutBuffer === '') return;
-        const code = shortcutBuffer.toLowerCase();
-        
-        shortcutBuffer = "";
-        indicator.style.display = 'none';
-        
-        if (shortcuts[code]) {
-            const item = shortcuts[code];
-            addToCart(item.id, item.name, item.price);
-        } else {
-            indicator.textContent = '❌ ' + code;
-            indicator.style.background = '#ef4444';
-            indicator.style.display = 'block';
-            setTimeout(() => { indicator.style.display = 'none'; indicator.style.background = '#333'; }, 1000);
-        }
-    } 
-    else if (e.key.length === 1 && /^[a-zA-Z0-9]$/.test(e.key)) {
-        shortcutBuffer += e.key;
-        
-        indicator.textContent = '⌨️ ' + shortcutBuffer;
-        indicator.style.background = '#333';
-        indicator.style.display = 'block';
-        
-        clearTimeout(bufferTimer);
-        bufferTimer = setTimeout(() => { 
-            shortcutBuffer = ""; 
-            indicator.style.display = 'none'; 
-        }, 2000);
-    }
-});
-
 async function submitOrder() {
   const items = Object.values(cart).filter(i => i.qty > 0);
   if (!items.length) return alert('Cart is empty!');
@@ -200,12 +143,5 @@ async function submitOrder() {
 }
 
 document.getElementById('place-order').addEventListener('click', submitOrder);
-
-document.addEventListener('keydown', function(e) {
-    if (e.ctrlKey && e.key === 'Enter') {
-        e.preventDefault();
-        submitOrder();
-    }
-});
 </script>
 {% endblock %}

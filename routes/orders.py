@@ -41,13 +41,21 @@ def new_order():
 
     items = MenuItem.query.all()
     categories = {}
+    shortcuts_data = {}
+
     for item in items:
         categories.setdefault(item.category, []).append(item)
+        if item.shortcut:
+            shortcuts_data[item.shortcut.lower()] = {
+                'id': item.id,
+                'name': item.name,
+                'price': item.price
+            }
 
     edit_id = request.args.get('edit')
     initial_cart = {}
     table_no = ''
-    
+
     if edit_id:
         order_to_edit = Order.query.get(edit_id)
         if order_to_edit and not order_to_edit.bill:
@@ -60,4 +68,4 @@ def new_order():
                     'qty': item.quantity
                 }
 
-    return render_template('orders/new.html', categories=categories, initial_cart=initial_cart, table_no=table_no, edit_id=edit_id or '')
+    return render_template('orders/new.html', categories=categories, initial_cart=initial_cart, table_no=table_no, edit_id=edit_id or '', shortcuts=shortcuts_data)
