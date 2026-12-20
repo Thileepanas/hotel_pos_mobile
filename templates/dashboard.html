@@ -1,11 +1,6 @@
 {% extends 'base.html' %}
 {% block content %}
 <style>
-  .dash-actions {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
   .dash-panel {
     background: rgba(255,255,255,0.97);
     border-radius: 16px;
@@ -138,11 +133,6 @@
 
 <div class="page-head">
   <h1>📊 Dashboard</h1>
-  <div class="dash-actions">
-    <a href="{{ url_for('orders.new_order') }}" class="btn btn-primary">➕ New Billing (F2)</a>
-    <a href="{{ url_for('reports.sales') }}" class="btn btn-secondary">📈 Reports</a>
-    <a href="{{ url_for('menu.list_items') }}" class="btn btn-secondary">🍔 Manage Menu</a>
-  </div>
 </div>
 
 <div class="stats-grid">
@@ -197,8 +187,7 @@
   </div>
   {% else %}
   <div class="dash-empty">
-    🧾 இன்னும் எந்த பில்லும் அடிக்கப்படவில்லை.<br>
-    <a href="{{ url_for('orders.new_order') }}" style="color:#4f46e5; font-weight:700;">இப்போதே New Billing தொடங்குங்க →</a>
+    🧾 இன்னும் எந்த பில்லும் அடிக்கப்படவில்லை.
   </div>
   {% endif %}
 </div>
