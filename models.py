@@ -33,6 +33,7 @@ class MenuItem(db.Model):
     category = db.Column(db.String(50), default='Main')
     price = db.Column(db.Float, nullable=False)
     shortcut = db.Column(db.String(10), nullable=True)
+    stock = db.Column(db.Integer, default=0)
 
 class Order(db.Model):
     __tablename__ = 'orders'

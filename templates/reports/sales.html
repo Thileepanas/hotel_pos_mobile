@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head">
+  <h1>📈 Sales Report</h1>
+</div>
+
+<form method="GET" class="filter-row">
+  <div>
+    <label>From Date</label>
+    <input type="date" name="start" value="{{ start }}" class="input">
+  </div>
+  <div>
+    <label>To Date</label>
+    <input type="date" name="end" value="{{ end }}" class="input">
+  </div>
+  <button type="submit" class="btn btn-primary">Apply Filter</button>
+  <a href="{{ url_for('reports.sales') }}" class="btn btn-secondary">Today</a>
+</form>
+
+<div class="stats-grid">
+  <div class="stat">
+    <div class="stat-label">💰 Total Sales</div>
+    <div class="stat-value">{{ total_sales|currency }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">🧾 Total Bills</div>
+    <div class="stat-value">{{ total_bills }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">🏛️ Total Tax</div>
+    <div class="stat-value">{{ total_tax|currency }}</div>
+  </div>
+</div>
+
+<h2>💳 Payment Mode Split</h2>
+<div class="table-wrapper" style="margin-bottom: 24px;">
+  <table class="table">
+    <thead>
+      <tr><th>Payment Mode</th><th>Amount</th></tr>
+    </thead>
+    <tbody>
+    {% for mode, amt in by_mode.items() %}
+      <tr>
+        <td><span class="badge badge-served">{{ mode }}</span></td>
+        <td><strong>{{ amt|currency }}</strong></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="2" style="text-align:center; color:#94a3b8; padding:20px;">No sales in this date range.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>🍔 Item-wise Sales</h2>
+<div class="table-wrapper" style="margin-bottom: 24px;">
+  <table class="table">
+    <thead>
+      <tr><th>Item Name</th><th>Qty Sold</th><th>Total Amount</th></tr>
+    </thead>
+    <tbody>
+    {% for name, data in item_sales %}
+      <tr>
+        <td><strong>{{ name }}</strong></td>
+        <td>{{ data.qty }}</td>
+        <td><strong>{{ data.amount|currency }}</strong></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="3" style="text-align:center; color:#94a3b8; padding:20px;">No items sold.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>🧾 Bills List</h2>
+<div class="table-wrapper">
+  <table class="table">
+    <thead>
+      <tr><th>Bill #</th><th>Table</th><th>Mode</th><th>Time</th><th>Amount</th></tr>
+    </thead>
+    <tbody>
+    {% for b in bills %}
+      <tr>
+        <td><strong>{{ b.bill_number }}</strong></td>
+        <td>{{ b.order.table_number or '-' }}</td>
+        <td><span class="badge badge-preparing">{{ b.payment_mode|upper }}</span></td>
+        <td>{{ b.created_at.strftime('%d-%m-%Y %H:%M') }}</td>
+        <td><strong>{{ b.total|currency }}</strong></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:20px;">No bills found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -17,9 +17,10 @@ def add_item():
         name = request.form.get('name')
         category = request.form.get('category')
         price = float(request.form.get('price'))
-        shortcut = request.form.get('shortcut').lower().strip()
+        shortcut = request.form.get('shortcut', '').lower().strip()
+        stock = int(request.form.get('stock', 0))
         
-        new_item = MenuItem(name=name, category=category, price=price, shortcut=shortcut)
+        new_item = MenuItem(name=name, category=category, price=price, shortcut=shortcut, stock=stock)
         db.session.add(new_item)
         db.session.commit()
         flash('Item added successfully!', 'success')
@@ -35,7 +36,8 @@ def edit_item(id):
         item.name = request.form.get('name')
         item.category = request.form.get('category')
         item.price = float(request.form.get('price'))
-        item.shortcut = request.form.get('shortcut').lower().strip()
+        item.shortcut = request.form.get('shortcut', '').lower().strip()
+        item.stock = int(request.form.get('stock', 0))
         
         db.session.commit()
         flash('Item updated!', 'success')

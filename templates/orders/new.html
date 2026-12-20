@@ -5,29 +5,14 @@
 </div>
 
 <div class="pos-layout">
-  <!-- மெனு முதல்ல வரும் (Touch பண்ண எளிதா) -->
-  <div class="pos-menu">
-    {% for cat, items in categories.items() %}
-      <h3>{{ cat }}</h3>
-      <div class="menu-grid">
-        {% for i in items %}
-          <button type="button" class="menu-btn" onclick="addToCart({{ i.id }}, '{{ i.name|e }}', {{ i.price }})">
-            <span>{{ i.name }}</span>
-            <strong>{{ i.price|currency }}</strong>
-          </button>
-        {% endfor %}
-      </div>
-    {% endfor %}
-  </div>
-
-  <!-- கார்ட் கீழ வரும் -->
   <div class="pos-cart">
     <h3>🛒 Cart</h3>
     
     <div id="cart-list">
-      <div id="empty-cart-msg" style="text-align: center; color: #94a3b8; margin-top: 20px;">
-        <span style="font-size: 30px;">🛒</span><br>
-        Cart is empty
+      <div id="empty-cart-msg" style="text-align: center; color: #94a3b8; margin-top: 60px;">
+        <span style="font-size: 40px;">🛒</span><br><br>
+        Cart is empty<br>
+        <small>Type code & hit Enter</small>
       </div>
     </div>
     
@@ -41,24 +26,54 @@
         </div>
       </div>
       
-      <button class="btn btn-success full" id="place-order" style="margin-top: 10px; font-size: 18px; padding: 15px;">
+      <button class="btn btn-primary full" id="place-order" style="margin-top: 10px;">
         Bill & Print 🚀
       </button>
     </div>
   </div>
+
+  <div class="pos-menu">
+    {% for cat, items in categories.items() %}
+      <h3>{{ cat }}</h3>
+      <div class="menu-grid">
+        {% for i in items %}
+          <button type="button" class="menu-btn" 
+                  {% if i.stock <= 0 %}disabled{% endif %}
+                  data-stock="{{ i.stock }}"
+                  onclick="addToCart({{ i.id }}, '{{ i.name|e }}', {{ i.price }}, {{ i.stock }})">
+            <span>{{ i.name }}</span>
+            <strong>{{ i.price|currency }}</strong>
+            <small class="stock-badge">
+              {% if i.stock > 0 %}Bal: {{ i.stock }}{% else %}Out of Stock{% endif %}
+            </small>
+          </button>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
 </div>
+
+<div id="key-indicator" style="position: fixed; bottom: 20px; right: 20px; background: #333; color: white; padding: 10px 20px; border-radius: 8px; font-size: 20px; font-weight: bold; display: none; z-index: 9999;"></div>
 
 <script>
 const cart = {{ initial_cart | tojson | safe }};
 const editOrderId = "{{ edit_id }}";
+const shortcuts = {{ shortcuts | tojson | safe }};
+let shortcutBuffer = "";
+let bufferTimer;
 
-function addToCart(id, name, price) {
+const indicator = document.getElementById('key-indicator');
+const menuButtons = document.querySelectorAll('.menu-btn');
+
+function addToCart(id, name, price, stock) {
+  const currentQty = cart[id] ? cart[id].qty : 0;
+  if (currentQty >= stock) {
+    alert(`Only ${stock} available for ${name}`);
+    return;
+  }
   if (!cart[id]) cart[id] = { id, name, price, qty: 0 };
   cart[id].qty += 1;
   renderCart();
-  
-  // டச் பண்ணும்போது ஒரு சின்ன அலைவு (Vibration)
-  if (navigator.vibrate) navigator.vibrate(50);
 }
 
 function renderCart() {
@@ -108,6 +123,58 @@ window.addEventListener('DOMContentLoaded', () => {
     renderCart();
 });
 
+document.addEventListener('keydown', function(e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+        return;
+    }
+
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        let currentIndex = Array.from(menuButtons).indexOf(document.activeElement);
+        if (e.key === 'ArrowRight') {
+            if (currentIndex < menuButtons.length - 1) menuButtons[currentIndex + 1].focus();
+            else if (currentIndex === -1 && menuButtons.length > 0) menuButtons[0].focus(); 
+        } else if (e.key === 'ArrowLeft') {
+            if (currentIndex > 0) menuButtons[currentIndex - 1].focus();
+        }
+        return;
+    }
+
+    if (e.key === 'Enter') {
+        if (document.activeElement.classList.contains('menu-btn')) {
+            e.preventDefault();
+            document.activeElement.click();
+            return;
+        }
+
+        if (shortcutBuffer === '') return;
+        const code = shortcutBuffer.toLowerCase();
+        shortcutBuffer = "";
+        indicator.style.display = 'none';
+        
+        if (shortcuts[code]) {
+            const item = shortcuts[code];
+            addToCart(item.id, item.name, item.price, item.stock);
+        } else {
+            indicator.textContent = '❌ ' + code;
+            indicator.style.background = '#ef4444';
+            indicator.style.display = 'block';
+            setTimeout(() => { indicator.style.display = 'none'; indicator.style.background = '#333'; }, 1000);
+        }
+    } 
+    else if (e.key.length === 1 && /^[a-zA-Z0-9]$/.test(e.key)) {
+        shortcutBuffer += e.key;
+        indicator.textContent = '⌨️ ' + shortcutBuffer;
+        indicator.style.background = '#333';
+        indicator.style.display = 'block';
+        clearTimeout(bufferTimer);
+        bufferTimer = setTimeout(() => { 
+            shortcutBuffer = ""; 
+            indicator.style.display = 'none'; 
+        }, 2000);
+    }
+});
+
 async function submitOrder() {
   const items = Object.values(cart).filter(i => i.qty > 0);
   if (!items.length) return alert('Cart is empty!');
@@ -143,5 +210,12 @@ async function submitOrder() {
 }
 
 document.getElementById('place-order').addEventListener('click', submitOrder);
+
+document.addEventListener('keydown', function(e) {
+    if (e.ctrlKey && e.key === 'Enter') {
+        e.preventDefault();
+        submitOrder();
+    }
+});
 </script>
 {% endblock %}

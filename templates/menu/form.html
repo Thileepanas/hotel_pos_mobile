@@ -18,7 +18,10 @@
     <label>Price (₹)</label>
     <input type="number" name="price" class="input" value="{{ item.price if item else '' }}" required step="0.01">
 
-    <label>Shortcut Code (For Quick Add)</label>
+    <label>Today Available Stock</label>
+    <input type="number" name="stock" class="input" value="{{ item.stock if item else 0 }}" required min="0">
+
+    <label>Shortcut Code</label>
     <input type="text" name="shortcut" class="input" value="{{ item.shortcut if item else '' }}" placeholder="e.g. b, vb" style="text-transform: lowercase;">
 
     <button type="submit" class="btn btn-primary" style="margin-top: 15px;">Save Item</button>

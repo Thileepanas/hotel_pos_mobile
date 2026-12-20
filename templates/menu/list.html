@@ -8,7 +8,7 @@
 <div class="table-wrapper">
   <table class="table">
     <thead>
-      <tr><th>Name</th><th>Category</th><th>Price</th><th>Shortcut</th><th>Actions</th></tr>
+      <tr><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Shortcut</th><th>Actions</th></tr>
     </thead>
     <tbody>
     {% for i in items %}
@@ -16,6 +16,13 @@
         <td><strong>{{ i.name }}</strong></td>
         <td>{{ i.category }}</td>
         <td><strong>{{ i.price|currency }}</strong></td>
+        <td>
+          {% if i.stock > 0 %}
+            <span class="badge badge-ready">{{ i.stock }}</span>
+          {% else %}
+            <span class="badge badge-cancelled">Out</span>
+          {% endif %}
+        </td>
         <td><span class="badge badge-preparing">{{ i.shortcut or '-' }}</span></td>
         <td>
           <a href="{{ url_for('menu.edit_item', id=i.id) }}">Edit</a>

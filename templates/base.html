@@ -20,6 +20,7 @@
     <a href="{{ url_for('orders.new_order') }}">New Order (F2)</a>
     <a href="{{ url_for('menu.list_items') }}">Menu</a>
     <a href="{{ url_for('billing.list_bills') }}">Bills</a>
+    <a href="{{ url_for('reports.sales') }}">Reports</a>
     
     <span class="user-chip">{{ current_user.name }}</span>
     <a href="{{ url_for('auth.logout') }}" class="btn-logout">Logout</a>
@@ -47,15 +48,6 @@
           window.location.href = "{{ url_for('orders.new_order') }}";
       }
   });
-    const logoutBtn = document.querySelector('.btn-logout');
-    if (logoutBtn) {
-        logoutBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            if (confirm("Do you want to logout and close?")) {
-                window.location.href = this.href;
-            }
-        });
-    }
 </script>
 </body>
 </html>

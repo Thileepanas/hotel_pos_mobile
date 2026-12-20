@@ -53,9 +53,14 @@ def cancel_bill(bill_id):
     bill = Bill.query.get_or_404(bill_id)
     order = bill.order
     
+    if order:
+        for oi in order.items:
+            if oi.menu_item:
+                oi.menu_item.stock += oi.quantity
+    
     db.session.delete(bill)
     db.session.delete(order)
     db.session.commit()
     
-    flash('Bill cancelled successfully. You can create a new order now.', 'warning')
+    flash('Bill cancelled successfully.', 'warning')
     return redirect(url_for('billing.list_bills'))

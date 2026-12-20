@@ -12,32 +12,47 @@ def new_order():
         if not data or not data.get('items'):
             return jsonify({'ok': False, 'error': 'Cart is empty'}), 400
 
-        edit_id = data.get('edit_order_id')
-        if edit_id:
-            old_order = Order.query.get(edit_id)
-            if old_order and not old_order.bill:
-                db.session.delete(old_order)
-                db.session.flush()
+        try:
+            edit_id = data.get('edit_order_id')
+            if edit_id:
+                old_order = Order.query.get(edit_id)
+                if old_order and not old_order.bill:
+                    for oi in old_order.items:
+                        if oi.menu_item:
+                            oi.menu_item.stock += oi.quantity
+                    db.session.delete(old_order)
+                    db.session.flush()
 
-        order = Order(table_number=data.get('table_number', ''))
-        db.session.add(order)
-        db.session.flush()
+            validated_items = []
+            for item_data in data['items']:
+                menu_item = MenuItem.query.get(item_data['id'])
+                qty = int(item_data['qty'])
+                if not menu_item:
+                    raise ValueError('Invalid item')
+                if menu_item.stock < qty:
+                    raise ValueError(f'Only {menu_item.stock} left for {menu_item.name}')
+                validated_items.append((menu_item, qty))
 
-        for item_data in data['items']:
-            menu_item = MenuItem.query.get(item_data['id'])
-            if menu_item:
+            order = Order(table_number=data.get('table_number', ''))
+            db.session.add(order)
+            db.session.flush()
+
+            for menu_item, qty in validated_items:
+                menu_item.stock -= qty
                 order_item = OrderItem(
                     order_id=order.id,
                     menu_item_id=menu_item.id,
-                    quantity=item_data['qty'],
+                    quantity=qty,
                     price=menu_item.price
                 )
                 db.session.add(order_item)
 
-        order.order_number = f'ORD-{order.id:04d}'
-        db.session.commit()
-
-        return jsonify({'ok': True, 'redirect': url_for('billing.create_bill', order_id=order.id)})
+            order.order_number = f'ORD-{order.id:04d}'
+            db.session.commit()
+            return jsonify({'ok': True, 'redirect': url_for('billing.create_bill', order_id=order.id)})
+        except Exception as e:
+            db.session.rollback()
+            return jsonify({'ok': False, 'error': str(e)}), 400
 
     items = MenuItem.query.all()
     categories = {}
@@ -49,7 +64,8 @@ def new_order():
             shortcuts_data[item.shortcut.lower()] = {
                 'id': item.id,
                 'name': item.name,
-                'price': item.price
+                'price': item.price,
+                'stock': item.stock
             }
 
     edit_id = request.args.get('edit')

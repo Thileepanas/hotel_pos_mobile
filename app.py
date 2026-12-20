@@ -18,12 +18,14 @@ def create_app():
     from routes.menu import menu_bp
     from routes.orders import orders_bp
     from routes.billing import billing_bp
+    from routes.reports import reports_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(menu_bp)
     app.register_blueprint(orders_bp)
     app.register_blueprint(billing_bp)
+    app.register_blueprint(reports_bp)
 
     @app.context_processor
     def inject_globals():
@@ -51,15 +53,14 @@ def create_app():
             db.session.add(admin)
 
             items = [
-                MenuItem(name='Chicken Biryani', category='Main', price=180, shortcut='b'),
-                MenuItem(name='Veg Biryani', category='Main', price=150, shortcut='vb'),
-                MenuItem(name='Masala Dosa', category='Breakfast', price=80, shortcut='md'),
-                MenuItem(name='Filter Coffee', category='Beverage', price=30, shortcut='c'),
-                MenuItem(name='Tea', category='Beverage', price=20, shortcut='t'),
+                MenuItem(name='Chicken Biryani', category='Main', price=180, shortcut='b', stock=20),
+                MenuItem(name='Veg Biryani', category='Main', price=150, shortcut='vb', stock=15),
+                MenuItem(name='Masala Dosa', category='Breakfast', price=80, shortcut='md', stock=30),
+                MenuItem(name='Filter Coffee', category='Beverage', price=30, shortcut='c', stock=50),
+                MenuItem(name='Tea', category='Beverage', price=20, shortcut='t', stock=50),
             ]
             db.session.add_all(items)
             db.session.commit()
-            print("✅ Auto-seeded successfully!")
 
     return app
 
