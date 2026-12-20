@@ -12,7 +12,7 @@
 </head>
 <body>
 <nav class="navbar">
-  <div class="brand">🍽️ {{ HOTEL_NAME }}</div>
+  <div class="brand"><span class="brand-text">{{ HOTEL_NAME }}</span></div>
   
   {% if current_user.is_authenticated %}
   <div class="nav-links">
@@ -24,6 +24,17 @@
     
     <span class="user-chip">{{ current_user.name }}</span>
     <a href="{{ url_for('auth.logout') }}" class="btn-logout">Logout</a>
+
+    <div class="dev-brand" title="Powered by DM TECH">
+      <svg width="22" height="22" viewBox="0 0 100 100">
+        <polygon points="50 5, 95 25, 95 75, 50 95, 5 75, 5 25" fill="none" stroke="#06b6d4" stroke-width="8"/>
+        <text x="50" y="64" font-size="34" fill="#ffffff" font-weight="bold" text-anchor="middle" font-family="Courier New">&lt;/&gt;</text>
+      </svg>
+      <div class="dev-info">
+        <span class="dev-title">DM <span>TECH</span></span>
+        <span class="dev-sub">SMART SOFTWARE</span>
+      </div>
+    </div>
   </div>
   {% endif %}
 </nav>
