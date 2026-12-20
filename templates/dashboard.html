@@ -1,8 +1,148 @@
 {% extends 'base.html' %}
 {% block content %}
+<style>
+  .dash-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .dash-panel {
+    background: rgba(255,255,255,0.97);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    padding: 20px;
+    margin-bottom: 24px;
+    border: 1px solid rgba(255,255,255,0.6);
+  }
+  .dash-panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #f1f5f9;
+  }
+  .dash-panel-head h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    color: #1e293b;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dash-empty {
+    text-align: center;
+    padding: 28px 10px;
+    color: #94a3b8;
+    font-size: 14px;
+    background: #f8fafc;
+    border-radius: 10px;
+  }
+  .stock-summary-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .stock-pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 20px;
+  }
+  .pill-ok { background: #dcfce7; color: #166534; }
+  .pill-low { background: #fef3c7; color: #92400e; }
+  .pill-out { background: #fee2e2; color: #991b1b; }
+
+  .dash-stock-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 10px;
+    max-height: 320px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .dash-stock-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: all 0.2s ease;
+  }
+  .dash-stock-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.08);
+  }
+  .dash-stock-card.out {
+    background: #fef2f2;
+    border-color: #fecaca;
+  }
+  .dash-stock-card.low {
+    background: #fffbeb;
+    border-color: #fde68a;
+  }
+  .stock-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .stock-title {
+    font-weight: 700;
+    font-size: 13px;
+    color: #1e293b;
+    line-height: 1.3;
+  }
+  .stock-cat {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #6366f1;
+    background: #eef2ff;
+    padding: 2px 6px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .stock-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 4px;
+  }
+  .stock-num {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 14px;
+    background: #dcfce7;
+    color: #166534;
+  }
+  .dash-stock-card.low .stock-num {
+    background: #fef3c7;
+    color: #92400e;
+  }
+  .dash-stock-card.out .stock-num {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+  .stock-price {
+    font-size: 12px;
+    font-weight: 700;
+    color: #4f46e5;
+  }
+</style>
+
 <div class="page-head">
   <h1>📊 Dashboard</h1>
-  <a href="{{ url_for('orders.new_order') }}" class="btn btn-primary">➕ New Billing</a>
+  <div class="dash-actions">
+    <a href="{{ url_for('orders.new_order') }}" class="btn btn-primary">➕ New Billing (F2)</a>
+    <a href="{{ url_for('reports.sales') }}" class="btn btn-secondary">📈 Reports</a>
+    <a href="{{ url_for('menu.list_items') }}" class="btn btn-secondary">🍔 Manage Menu</a>
+  </div>
 </div>
 
 <div class="stats-grid">
@@ -14,40 +154,84 @@
     <div class="stat-label">💰 Today's Sales</div>
     <div class="stat-value">{{ total_sales|currency }}</div>
   </div>
+  <div class="stat {% if menu_items|selectattr('stock', 'le', 0)|list|length > 0 %}stat-warn{% endif %}">
+    <div class="stat-label">⚠️ Out of Stock Items</div>
+    <div class="stat-value">{{ menu_items|selectattr('stock', 'le', 0)|list|length }}</div>
+  </div>
 </div>
 
-<h2>🕒 Recent Bills</h2>
-<div class="table-wrapper">
-  <table class="table">
-    <thead>
-      <tr>
-        <th>Bill / Order #</th>
-        <th>Table No</th>
-        <th>Time</th>
-        <th>Amount</th>
-        <th>Action</th>
-      </tr>
-    </thead>
-    <tbody>
-    {% for o in recent_orders %}
-      <tr>
-        <td><strong>{{ o.order_number }}</strong></td>
-        <td><span class="badge badge-preparing">{{ o.table_number or '-' }}</span></td>
-        <td>{{ o.created_at.strftime('%H:%M') }}</td>
-        <td><strong>{{ o.total|currency }}</strong></td>
-        <td>
-            {% if o.bill %}
-                <!-- இங்க தான் View=1 னு அட் பண்ணிருக்கேன் -->
-                <a href="{{ url_for('billing.print_bill', bill_id=o.bill.id, view=1) }}" class="btn btn-sm btn-secondary" style="background:#64748b; color:white;">👁️ View</a>
-            {% else %}
-                <a href="{{ url_for('billing.create_bill', order_id=o.id) }}" class="btn btn-sm btn-primary">Bill Now</a>
-            {% endif %}
-        </td>
-      </tr>
+<div class="dash-panel">
+  <div class="dash-panel-head">
+    <h3>🕒 Recent Bills (Last 5)</h3>
+    <a href="{{ url_for('billing.list_bills') }}" style="font-size:13px; font-weight:600; color:#4f46e5;">View All →</a>
+  </div>
+
+  {% if recent_bills %}
+  <div class="table-wrapper" style="box-shadow:none;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Bill #</th>
+          <th>Table</th>
+          <th>Mode</th>
+          <th>Time</th>
+          <th>Amount</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for b in recent_bills %}
+        <tr>
+          <td><strong>{{ b.bill_number }}</strong></td>
+          <td><span class="badge badge-preparing">{{ b.order.table_number if b.order and b.order.table_number else '-' }}</span></td>
+          <td><span class="badge badge-served">{{ b.payment_mode|upper }}</span></td>
+          <td>{{ b.created_at.strftime('%d-%m %H:%M') }}</td>
+          <td><strong>{{ b.total|currency }}</strong></td>
+          <td>
+            <a href="{{ url_for('billing.print_bill', bill_id=b.id, view=1) }}" class="btn btn-sm btn-primary">👁️ View</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="dash-empty">
+    🧾 இன்னும் எந்த பில்லும் அடிக்கப்படவில்லை.<br>
+    <a href="{{ url_for('orders.new_order') }}" style="color:#4f46e5; font-weight:700;">இப்போதே New Billing தொடங்குங்க →</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="dash-panel">
+  <div class="dash-panel-head">
+    <h3>📦 Today's Available Stock</h3>
+    <a href="{{ url_for('menu.list_items') }}" style="font-size:13px; font-weight:600; color:#4f46e5;">Update Stock →</a>
+  </div>
+
+  <div class="stock-summary-bar">
+    <span class="stock-pill pill-ok">Available: {{ menu_items|selectattr('stock', 'gt', 3)|list|length }}</span>
+    <span class="stock-pill pill-low">Low Stock: {{ menu_items|selectattr('stock', 'gt', 0)|selectattr('stock', 'le', 3)|list|length }}</span>
+    <span class="stock-pill pill-out">Out of Stock: {{ menu_items|selectattr('stock', 'le', 0)|list|length }}</span>
+  </div>
+
+  <div class="dash-stock-grid">
+    {% for item in menu_items %}
+      <div class="dash-stock-card {% if item.stock <= 0 %}out{% elif item.stock <= 3 %}low{% endif %}">
+        <div class="stock-top">
+          <span class="stock-title">{{ item.name }}</span>
+          <span class="stock-cat">{{ item.category }}</span>
+        </div>
+        <div class="stock-bottom">
+          <span class="stock-num">
+            {% if item.stock > 0 %}Bal: {{ item.stock }}{% else %}Out{% endif %}
+          </span>
+          <span class="stock-price">{{ item.price|currency }}</span>
+        </div>
+      </div>
     {% else %}
-      <tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:32px">No bills yet today.</td></tr>
+      <p style="color:#94a3b8;">No menu items found.</p>
     {% endfor %}
-    </tbody>
-  </table>
+  </div>
 </div>
 {% endblock %}
