@@ -156,29 +156,41 @@
     <a href="{{ url_for('billing.list_bills') }}" style="font-size:13px; font-weight:600; color:#4f46e5;">View All →</a>
   </div>
 
-  {% if recent_bills %}
+  {% if recent_orders %}
   <div class="table-wrapper" style="box-shadow:none;">
     <table class="table">
       <thead>
         <tr>
-          <th>Bill #</th>
+          <th>Order / Bill #</th>
           <th>Table</th>
-          <th>Mode</th>
+          <th>Status</th>
           <th>Time</th>
           <th>Amount</th>
           <th>Action</th>
         </tr>
       </thead>
       <tbody>
-      {% for b in recent_bills %}
+      {% for o in recent_orders %}
         <tr>
-          <td><strong>{{ b.bill_number }}</strong></td>
-          <td><span class="badge badge-preparing">{{ b.order.table_number if b.order and b.order.table_number else '-' }}</span></td>
-          <td><span class="badge badge-served">{{ b.payment_mode|upper }}</span></td>
-          <td>{{ b.created_at.strftime('%d-%m %H:%M') }}</td>
-          <td><strong>{{ b.total|currency }}</strong></td>
+          <td><strong>{{ o.order_number }}</strong></td>
+          <td><span class="badge badge-preparing">{{ o.table_number or '-' }}</span></td>
           <td>
-            <a href="{{ url_for('billing.print_bill', bill_id=b.id, view=1) }}" class="btn btn-sm btn-primary">👁️ View</a>
+            {% if o.bill %}
+              <span class="badge badge-ready">BILLED · {{ o.bill.payment_mode|upper }}</span>
+            {% else %}
+              <span class="badge badge-cancelled" style="background:#fef3c7; color:#92400e;">PENDING</span>
+            {% endif %}
+          </td>
+          <td>{{ o.created_at.strftime('%d-%m %H:%M') }}</td>
+          <td><strong>{{ o.total|currency }}</strong></td>
+          <td style="display:flex; gap:6px; flex-wrap:wrap;">
+            {% if o.bill %}
+              <a href="{{ url_for('billing.print_bill', bill_id=o.bill.id, view=1) }}" class="btn btn-sm btn-primary">🖨️ Print</a>
+              <a href="{{ url_for('billing.create_bill', order_id=o.id) }}" class="btn btn-sm btn-secondary" onclick="return confirm('Edit panna bill cancel aagum. Continue?')">✏️ Edit</a>
+            {% else %}
+              <a href="{{ url_for('orders.new_order', edit=o.id) }}" class="btn btn-sm btn-secondary">✏️ Edit</a>
+              <a href="{{ url_for('billing.create_bill', order_id=o.id) }}" class="btn btn-sm btn-success">💳 Bill Now</a>
+            {% endif %}
           </td>
         </tr>
       {% endfor %}
@@ -187,7 +199,7 @@
   </div>
   {% else %}
   <div class="dash-empty">
-    🧾 இன்னும் எந்த பில்லும் அடிக்கப்படவில்லை.
+    🧾 இன்னும் எந்த ஆர்டரும் போடவில்லை.
   </div>
   {% endif %}
 </div>
